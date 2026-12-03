@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { pianoSrc } from 'virtual:postcard-media'
 
 type SoundOptions = {
   available: boolean
@@ -10,7 +11,7 @@ const FILM_GAIN = 0.045
 
 /** A gesture opens one media element and, on iOS, a gain node for smooth volume ramps. */
 class PianoPlayer {
-  private readonly audio = new Audio('/media/piano.mp3')
+  private readonly audio = new Audio(pianoSrc)
   private context?: AudioContext
   private gain?: GainNode
   private muted = false

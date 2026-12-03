@@ -1,5 +1,6 @@
 import { Play } from 'lucide-react';
 import { storyText } from '../story';
+import { heroRose } from '../assets/artwork';
 import '../styles/inner-scenes.css';
 
 type NameSceneProps = {
@@ -10,7 +11,7 @@ type NameSceneProps = {
 export default function NameScene({ started, onStart }: NameSceneProps) {
   return (
     <section className="inner-scene name-scene" aria-labelledby="name-title">
-      <img className="name-scene__rose" src="/assets/hero-rose.webp" alt="" fetchPriority="high" draggable="false" />
+      <img className="name-scene__rose" src={heroRose} alt="" fetchPriority="high" draggable="false" />
       <div className="name-scene__veil" aria-hidden="true" />
       <div className="name-scene__title">
         <h1 id="name-title">{storyText.name}</h1>

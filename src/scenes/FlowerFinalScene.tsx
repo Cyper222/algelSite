@@ -1,5 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 import { storyText } from '../story';
+import { bouquetPng, bouquetWebp } from '../assets/artwork';
 import '../styles/inner-scenes.css';
 
 type Props = { elapsedMs: number; onReplay: () => void };
@@ -8,8 +9,8 @@ export default function FlowerFinalScene({ elapsedMs, onReplay }: Props) {
   return (
     <section className="inner-scene final-scene" aria-labelledby="final-title">
       <picture className="final-scene__picture">
-        <source srcSet="/assets/bouquet.webp" type="image/webp" />
-        <img src="/assets/roses.png" alt="Большой букет бархатных красных роз" />
+        <source srcSet={bouquetWebp} type="image/webp" />
+        <img src={bouquetPng} alt="Большой букет бархатных красных роз" />
       </picture>
       <div className="final-scene__veil" aria-hidden="true" />
       <div className="final-scene__content">

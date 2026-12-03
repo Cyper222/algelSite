@@ -1,4 +1,5 @@
 import { ActiveClock } from './clock'
+import { visitEndpoint } from './endpoint'
 
 import { chapters, type SceneId } from '../story'
 export type PlaybackEvent = 'music_start' | 'film_start' | 'film_complete' | 'film_skip' | 'view_complete'
@@ -36,7 +37,7 @@ function createVisit() {
       do {
         dirty = false
         const packet = payload()
-        const res = await fetch('/api/visit', {method:'POST', headers:{'Content-Type':'application/json'},
+        const res = await fetch(visitEndpoint, {method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify(packet),credentials:'omit',referrerPolicy:'no-referrer'})
         if (!res.ok) break
         const through = packet.events.at(-1)?.seq
@@ -48,9 +49,9 @@ function createVisit() {
   function beacon() {
     const blob = new Blob([JSON.stringify(payload(true))], {type:'application/json'})
     try {
-      if (navigator.sendBeacon?.('/api/visit',blob)) return
+      if (navigator.sendBeacon?.(visitEndpoint,blob)) return
     } catch { /* Fall back to the keepalive transport. */ }
-    void fetch('/api/visit', {method:'POST',body:blob,keepalive:true,referrerPolicy:'no-referrer',
+    void fetch(visitEndpoint, {method:'POST',body:blob,keepalive:true,referrerPolicy:'no-referrer',
       credentials:'omit'}).catch(() => undefined)
   }
   return {

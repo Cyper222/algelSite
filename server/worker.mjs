@@ -5,6 +5,12 @@ const scenes = ['intro', 'name', 'quote', 'movie', 'message', 'bouquet'];
 const kinds = new Set(['open', ...scenes, 'music_start', 'film_start', 'film_complete', 'film_skip', 'view_complete', 'end']);
 const visitId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const sessionAge = 8 * 60 * 60 * 1000;
+const pagesOrigin = 'https://cyper222.github.io';
+const pagesVisitHeaders = {
+  'Access-Control-Allow-Origin': pagesOrigin,
+  'Access-Control-Allow-Credentials': 'true',
+  'Vary': 'Origin',
+};
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers }
 });
@@ -19,8 +25,11 @@ function sameDigest(value, expected) {
   for (let i = 0; i < expected.length; i++) difference |= value.charCodeAt(i) ^ expected.charCodeAt(i);
   return difference === 0;
 }
-async function bodyOf(request) {
-  if (!request.headers.get('content-type')?.startsWith('application/json')) return null;
+async function bodyOf(request, allowPlainBeacon = false) {
+  const type = (request.headers.get('content-type') || '').trim();
+  const jsonType = /^application\/json(?:\s*;|$)/i.test(type);
+  const plainBeacon = allowPlainBeacon && /^text\/plain(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i.test(type);
+  if (!jsonType && !plainBeacon) return null;
   if (Number(request.headers.get('content-length')) > 32768 || !request.body) return null;
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
@@ -34,8 +43,8 @@ async function bodyOf(request) {
   }
   try { return JSON.parse(text + decoder.decode()); } catch { return null; }
 }
-async function recordVisit(request, db) {
-  const sample = await bodyOf(request);
+async function recordVisit(request, db, allowPlainBeacon) {
+  const sample = await bodyOf(request, allowPlainBeacon);
   if (!sample || !visitId.test(sample.id) || !integer(sample.openedAt) || !integer(sample.elapsedMs)
       || !integer(sample.activeMs) || sample.activeMs > sample.elapsedMs || typeof sample.ended !== 'boolean'
       || !Array.isArray(sample.events) || sample.events.length > 64) return json({}, 400);
@@ -137,15 +146,35 @@ async function exportHistory(db) {
 }
 export async function api(request, env) {
   const url = new URL(request.url);
-  const path = url.pathname;
-  if (!['GET','POST','DELETE'].includes(request.method)) return json({},405);
   const origin = request.headers.get('Origin');
-  if (request.method !== 'GET' && ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site')) {
-    return json({},403);
+  const pagesVisit = url.pathname === '/api/visit' && origin === pagesOrigin;
+  if (pagesVisit && request.method === 'OPTIONS') {
+    const requestedHeaders = request.headers.get('Access-Control-Request-Headers') || '';
+    if (request.headers.get('Access-Control-Request-Method') !== 'POST' ||
+        requestedHeaders.split(',').some(name => name.trim() && name.trim().toLowerCase() !== 'content-type')) return json({},403);
+    return new Response(null, {status:204, headers: {
+      ...pagesVisitHeaders,
+      'Access-Control-Allow-Methods':'POST',
+      'Access-Control-Allow-Headers':'Content-Type',
+      'Access-Control-Max-Age':'600',
+      'Vary':'Origin, Access-Control-Request-Method, Access-Control-Request-Headers',
+    }});
   }
+  if (!['GET','POST','DELETE'].includes(request.method)) return json({},405);
+  const crossOrigin = (origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site';
+  const pagesPost = pagesVisit && request.method === 'POST';
+  if (crossOrigin && !pagesPost) return json({},403);
+  const response = await dispatch(request, env, url, pagesPost);
+  if (pagesPost) {
+    for (const [name,value] of Object.entries(pagesVisitHeaders)) response.headers.set(name,value);
+  }
+  return response;
+}
+async function dispatch(request, env, url, pagesPost) {
+  const path = url.pathname;
   try {
     if (!env.DB) return json({ error:'Статистика временно недоступна.' },503);
-    if (path === '/api/visit' && request.method === 'POST') return await recordVisit(request, env.DB);
+    if (path === '/api/visit' && request.method === 'POST') return await recordVisit(request, env.DB, pagesPost);
     if (!path.startsWith('/api/admin/')) return json({},404);
     if (path === '/api/admin/login' && request.method === 'POST') return await login(request,env);
     const hash = await sessionHash(request,env);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import PlaybackControls from './components/PlaybackControls';
+import { bouquetWebp } from './assets/artwork';
 import media from 'virtual:postcard-media';
 import { trackScene, trackEvent } from './analytics/visit';
 import { chapters, movie } from './story';
@@ -50,7 +51,7 @@ export default function App() {
     begin();
     goTo(1);
     const bouquet = new Image();
-    bouquet.src = '/assets/bouquet.webp';
+    bouquet.src = bouquetWebp;
   };
   const replay = () => {
     completed.current = false;

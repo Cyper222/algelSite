@@ -14,7 +14,7 @@ function mapMediaRequests(request, _response, next) {
   next();
 }
 
-function optionalMedia() {
+function optionalMedia(mediaBase) {
   return {
     name: 'postcard-local-media',
     resolveId(id) { return id === mediaId ? '\0' + mediaId : null; },
@@ -22,13 +22,18 @@ function optionalMedia() {
       if (id !== '\0' + mediaId) return null;
       const movieFile = mediaDirectory + 'movie-scene.mp4';
       const available = { piano: existsSync(mediaDirectory + 'piano.mp3'), movie: existsSync(movieFile) };
-      let movieSrc = '/media/movie-scene.mp4';
+      const pianoSrc = mediaBase + 'piano.mp3';
+      let movieSrc = mediaBase + 'movie-scene.mp4';
       if (available.movie) {
         const hash = createHash('sha256');
         for await (const chunk of createReadStream(movieFile)) hash.update(chunk);
         movieSrc += '?v=' + hash.digest('hex').slice(0, 16);
       }
-      return 'export default ' + JSON.stringify(available) + '; export const movieSrc = ' + JSON.stringify(movieSrc);
+      return [
+        'export default ' + JSON.stringify(available),
+        'export const movieSrc = ' + JSON.stringify(movieSrc),
+        'export const pianoSrc = ' + JSON.stringify(pianoSrc),
+      ].join(';\n');
     },
     configurePreviewServer(server) { server.middlewares.use(mapMediaRequests); },
     configureServer(server) {
@@ -44,8 +49,13 @@ function optionalMedia() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), optionalMedia(), analyticsPlugin()],
-  build: { outDir: 'dist/client', emptyOutDir: true },
-  server: { fs: { deny: ['.env', '.env.*', '**/.local/**', '**/server/**', '**/drizzle/**', '**/.git/**', '**/.openai/**', '**/scripts/**','**/*.{crt,pem}','**/*.sqlite*'] } },
+export default defineConfig(({ mode }) => {
+  const pages = mode === 'pages';
+  const base = pages ? '/algelSite/' : '/';
+  return {
+    base,
+    plugins: [react(), optionalMedia(pages ? base + 'assets/' : '/media/'), !pages && analyticsPlugin()],
+    build: { outDir: 'dist/client', emptyOutDir: true },
+    server: { fs: { deny: ['.env', '.env.*', '**/.local/**', '**/server/**', '**/drizzle/**', '**/.git/**', '**/.openai/**', '**/scripts/**','**/*.{crt,pem}','**/*.sqlite*'] } },
+  };
 });
