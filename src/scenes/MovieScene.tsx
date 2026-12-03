@@ -12,7 +12,7 @@ type MovieProps = {
   fallbackMs?: number
   paused?: boolean
   muted?: boolean
-  onPlaybackChange: (playing: boolean) => void
+  onDuckingChange: (ducked: boolean) => void
   onStarted: () => void
   onComplete: () => void
   onContinue: (reason: MovieExit) => void
@@ -78,7 +78,7 @@ export function MovieScene(props: MovieProps) {
     exited.current = true
     setLeft(true)
     video.current?.pause()
-    callbacks.current.onPlaybackChange(false)
+    callbacks.current.onDuckingChange(false)
     if (reason === 'completed') callbacks.current.onComplete()
     callbacks.current.onContinue(reason)
   }, [])
@@ -96,11 +96,14 @@ export function MovieScene(props: MovieProps) {
   const play = useCallback(() => {
     const element = video.current
     if (!element || callbacks.current.paused || exited.current) return
+    callbacks.current.onDuckingChange(true)
     setTapRequired(false)
     void element.play().catch((error: DOMException) => {
       if (error.name === 'AbortError' || video.current !== element || exited.current) return
-      if (error.name === 'NotAllowedError') setTapRequired(true)
-      else setUnusable(true)
+      if (error.name === 'NotAllowedError') {
+        callbacks.current.onDuckingChange(false)
+        setTapRequired(true)
+      } else setUnusable(true)
     })
   }, [])
 
@@ -110,6 +113,7 @@ export function MovieScene(props: MovieProps) {
     element.muted = callbacks.current.muted ?? false
     viewport.current.appendChild(element)
     video.current = element
+    callbacks.current.onDuckingChange(true)
     let finish = Infinity
     let seekPending = false
     const begin = Math.max(0, startAt)
@@ -134,7 +138,6 @@ export function MovieScene(props: MovieProps) {
       if (exited.current) return
       setBuffering(false)
       setTapRequired(false)
-      callbacks.current.onPlaybackChange(true)
       if (!started.current) {
         started.current = true
         callbacks.current.onStarted()
@@ -144,13 +147,12 @@ export function MovieScene(props: MovieProps) {
       if (!started.current || exited.current) return
       if (element.currentTime >= finish) leave('completed')
     }
-    const waiting = () => { setBuffering(true); callbacks.current.onPlaybackChange(false) }
-    const onPause = () => callbacks.current.onPlaybackChange(false)
+    const waiting = () => setBuffering(true)
     const ended = () => { if (started.current) leave('completed') }
     const error = () => setUnusable(true)
     const events: Record<string, () => void> = {
       loadedmetadata: prepare, seeked, playing, waiting,
-      pause: onPause, timeupdate: progress, ended, error,
+      timeupdate: progress, ended, error,
     }
     for (const [type, handler] of Object.entries(events)) element.addEventListener(type, handler)
     if (element.error) error()
@@ -161,7 +163,7 @@ export function MovieScene(props: MovieProps) {
       element.pause()
       element.remove()
       video.current = null
-      callbacks.current.onPlaybackChange(false)
+      callbacks.current.onDuckingChange(false)
       if (element !== preparedVideo?.current) release(element)
     }
   }, [actualMovie, preparedVideo, startAt, endAt, leave])

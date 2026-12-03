@@ -7,13 +7,15 @@ type SoundOptions = {
 }
 
 const MAX_GAIN = 0.60
-const FILM_GAIN = 0.045
+// Keep the piano 40 dB below its normal level for dialogue.
+const FILM_GAIN = MAX_GAIN * 0.01
 
 /** A gesture opens one media element and, on iOS, a gain node for smooth volume ramps. */
 class PianoPlayer {
   private readonly audio = new Audio(pianoSrc)
   private context?: AudioContext
   private gain?: GainNode
+  private nativeVolumeLocked = false
   private muted = false
   private ducked = false
   private suspended = false
@@ -43,7 +45,11 @@ class PianoPlayer {
         this.gain = undefined
       }
     }
-    if (!this.gain) this.audio.volume = 0
+    if (!this.gain) {
+      // Some iPhone browsers let only the hardware controls change element volume.
+      try { this.audio.volume = 0 } catch { /* The readback below detects a locked volume. */ }
+      this.nativeVolumeLocked = this.audio.volume !== 0
+    }
   }
 
   private onPlaying = () => {
@@ -72,6 +78,11 @@ class PianoPlayer {
       value.linearRampToValueAtTime(target, now + seconds)
       return
     }
+    if (this.nativeVolumeLocked) {
+      // Muting this element keeps the composition in time with the rest of the film.
+      this.audio.muted = target < MAX_GAIN
+      return
+    }
     const from = this.audio.volume
     const began = performance.now()
     const frame = () => {
@@ -97,7 +108,11 @@ class PianoPlayer {
         if (error.name !== 'AbortError' && !this.disposed && !this.muted && !this.suspended) this.onError()
       })
     } else this.onPlaying()
-    this.fade(this.ducked ? FILM_GAIN : MAX_GAIN, 1.15)
+    this.applyMix()
+  }
+
+  private applyMix() {
+    this.fade(this.ducked ? FILM_GAIN : MAX_GAIN, this.ducked ? 0.18 : 1.15)
   }
 
   start() {
@@ -113,7 +128,7 @@ class PianoPlayer {
   duck(value: boolean) {
     if (value === this.ducked) return
     this.ducked = value
-    this.update()
+    if (this.started && !this.muted && !this.suspended) this.applyMix()
   }
 
   pause(value: boolean) {

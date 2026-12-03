@@ -33,6 +33,11 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', visibility);
   }, []);
   useEffect(() => { music.setPaused(paused); }, [paused, music.setPaused]);
+  useEffect(() => {
+    if (media.movie && player.pending !== null && chapters[player.pending].id === 'movie') {
+      music.setDucked(true);
+    }
+  }, [player.pending, music.setDucked]);
   useEffect(() => { trackScene(scene.id); }, [scene.id, screenKey]);
   useEffect(() => {
     if (scene.id === 'bouquet' && elapsedMs >= scene.durationMs && !completed.current) {
@@ -75,7 +80,7 @@ export default function App() {
         {scene.id === 'quote' && <CinemaQuoteScene elapsedMs={elapsedMs}/>}
         {scene.id === 'movie' && <MovieScene preparedVideo={preparedVideo} available={media.movie} {...movie} fallbackMs={scene.durationMs}
           muted={!music.enabled} paused={paused || player.pending !== null} onStarted={() => trackEvent('film_start')}
-          onComplete={() => trackEvent('film_complete')} onPlaybackChange={music.setDucked} onContinue={advanceMovie}/>}
+          onComplete={() => trackEvent('film_complete')} onDuckingChange={music.setDucked} onContinue={advanceMovie}/>}
         {scene.id === 'message' && <MessageScene elapsedMs={elapsedMs}/>}
         {scene.id === 'bouquet' && <FlowerFinalScene elapsedMs={elapsedMs} onReplay={replay}/>}
       </TransitionManager>
