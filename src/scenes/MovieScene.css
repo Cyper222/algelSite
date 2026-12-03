@@ -1,0 +1,152 @@
+.movie-scene {
+  position: relative;
+  display: grid;
+  touch-action: pan-y pinch-zoom;
+  align-content: center;
+  justify-items: center;
+  margin: auto;
+  width: min(91%, 920px);
+  height: 100%;
+  color: #f3e9dc;
+}
+
+.movie-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.15;
+  max-height: 46vh;
+  max-height: 46dvh;
+  overflow: hidden;
+  border: 1px solid #d8b98242;
+  background: #100e0e;
+  box-shadow: 0 16px 70px #07050666;
+}
+
+.movie-frame--title {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 42% 52%, #423329 0%, #27201c 40%, #171414 77%, #0c0c0c 100%);
+}
+
+.movie-frame--title::before,
+.movie-frame--title::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: clamp(.55rem, 1.5vw, 1.1rem);
+  border: 1px solid #cdad7959;
+}
+
+.movie-frame--title::after {
+  inset: clamp(.78rem, 1.8vw, 1.34rem);
+  border-color: #b19d782e;
+}
+
+.movie-intertitle { position: relative; text-align: center; padding: 1.8rem 1rem; }
+.movie-credits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  font: normal 500 .71rem/1.5 'Manrope Variable', Manrope, sans-serif;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: #cfb793;
+}
+
+.movie-credits i { display: block; width: 2.3rem; height: 1px; background: #b5986d92; }
+.movie-intertitle h2 {
+  margin: clamp(.65rem, 1.7vh, 1.3rem) 0 .45rem;
+  font: 400 clamp(2.4rem, 6.7vw, 5.7rem)/.94 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: -.052em;
+  color: #f1e2ca;
+}
+
+.movie-intertitle h2 em { font-weight: 400; }
+.movie-intertitle p {
+  margin: .85rem 0 0;
+  color: #ceb9a0;
+  font: 400 clamp(1rem, 2vw, 1.25rem)/1.3 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: .04em;
+}
+
+.movie-play, .movie-skip {
+  font: 500 .8rem/1.3 'Manrope Variable', Manrope, sans-serif;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.movie-play, .movie-skip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border: 1px solid #d8b98280;
+  border-radius: 2rem;
+  background: #171414ed;
+  color: #f3e9dc;
+  padding: .6rem 1.1rem;
+}
+
+.movie-skip { top: 24%; }
+.movie-skip:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.movie-skip:focus-visible, .movie-play:focus-visible { outline: 1px solid #d8b982; outline-offset: 3px; }
+
+@media (max-width: 600px) {
+  .movie-scene { width: 100%; }
+  .movie-frame { aspect-ratio: 1.48; }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .movie-scene { width: min(76%, 620px); }
+  .movie-intertitle { padding: .5rem 1rem; }
+  .movie-intertitle h2 { font-size: clamp(1.7rem, 8vh, 3rem); margin: .28rem 0; }
+  .movie-intertitle p { margin: .25rem 0 0; }
+  .movie-credits { font-size: .64rem; }
+}
+
+.movie-scene.movie-scene--film {
+  display: block;
+  width: 100%;
+  background: #0c090a;
+}
+
+.movie-projection, .movie-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.movie-viewport {
+  display: grid;
+  place-items: center;
+}
+
+.movie-viewport video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Keep the supplied film free of decorative overlays. */
+.postcard:has(.movie-scene--film) .atmosphere,
+.postcard:has(.movie-scene--film) .film-grain { visibility: hidden; }
